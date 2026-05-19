@@ -3,10 +3,12 @@
 Инициализирует FastAPI сервер и описывает эндпоинты для работы с фронтендом/ботом.
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from schemas import UserProfileRequest, TrackResponse, StepFeedbackRequest, FeedbackResponse
 import models
-from database import engine
+from database import engine, get_db
+from sqlalchemy.orm import Session
+import crud
 
 # Автоматически создаются таблицы в PostgreSQL при запуске приложения
 models.Base.metadata.create_all(bind=engine)
@@ -24,16 +26,56 @@ app = FastAPI(
     summary="Создать профиль и получить маршрут",
     tags=["Образовательный маршрут"]
 )
-async def create_profile_and_generate_track(profile: UserProfileRequest):
+async def create_profile_and_generate_track(
+    profile: UserProfileRequest, 
+    db: Session = Depends(get_db)
+):
     """
     Принимает данные опроса пользователя, сохраняет профиль в БД 
     и инициирует генерацию образовательного трека через AI-модуль.
     
     Временно возвращает заглушку (mock-data) для настройки клиента.
     """
-    # TODO: Реализовать сохранение profile в БД
-    # TODO: Реализовать запрос к RAG-системе для получения списка материалов
+    
+    # Сохранение профиля в бд
+    db_user = db.query(models.UserModel).filter(models.UserModel.telegram_id == profile.user_id).first()
+    
+    if not db_user:
+        db_user = models.UserModel(
+            telegram_id=profile.user_id,
+            goal=profile.goal,
+            sphere=profile.sphere,
+            current_level=profile.current_level,
+            skills=profile.skills,
+            preferred_format=profile.preferred_format,
+            hours_per_week=profile.hours_per_week,
+            motivation=profile.motivation
+        )
+        db.add(db_user)
+    else:
+        db_user.goal = profile.goal
+        db_user.sphere = profile.sphere
+        db_user.current_level = profile.current_level
+        db_user.skills = profile.skills
+        db_user.preferred_format = profile.preferred_format
+        db_user.hours_per_week = profile.hours_per_week
+        db_user.motivation = profile.motivation
+    
+    db.commit()
+
+    # Получение материалов (RAG)
+    relevant_materials = crud.get_relevant_materials(
+        db=db, 
+        sphere=profile.sphere, 
+        current_level=profile.current_level
+    )
+    
+    # отладка
+    print(f"Профиль сохранён/обновлен: user_id={profile.user_id}")
+    print(f"Найдено материалов для LLM: {len(relevant_materials)}")
+    
     # TODO: Вызвать функцию генерации у AI-модуля
+    # (HTTP-запрос к микросервису ИИ с передачей profile и relevant_materials)
     
     return {
         "track_title": "Заглушка: Маршрут генерируется",
