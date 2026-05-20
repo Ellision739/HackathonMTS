@@ -1,4 +1,4 @@
-"""Один активный вопрос опроса: старые сообщения удаляются."""
+"""Утилиты опроса без резких удалений сообщений."""
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest
@@ -25,19 +25,6 @@ async def show_survey_step(
     user_answer: Message | None = None,
     bot_question: Message | None = None,
 ) -> Message:
-    """
-    Удаляет предыдущий вопрос бота, ответ пользователя (если текст)
-    и показывает следующий шаг одним новым сообщением.
-    """
-    data = await state.get_data()
-    prev_id = data.get("survey_msg_id")
-    question_id = bot_question.message_id if bot_question else None
-    await _delete_message(bot, chat_id, prev_id)
-    if question_id and question_id != prev_id:
-        await _delete_message(bot, chat_id, question_id)
-    if user_answer:
-        await _delete_message(bot, chat_id, user_answer.message_id)
-
     sent = await bot.send_message(
         chat_id,
         text,

@@ -9,14 +9,26 @@ router = Router()
 
 
 @router.callback_query(F.data.startswith("fb:"))
+@router.callback_query(F.data.startswith("trk:fb:"))
 async def process_feedback(callback: CallbackQuery) -> None:
     parts = callback.data.split(":")
-    if len(parts) != 3:
+    if parts[0] == "trk":
+        # trk:fb:{step_number}:{action}
+        if len(parts) != 4:
+            await callback.answer("Некорректные данные", show_alert=True)
+            return
+        step_number = int(parts[2])
+        action = FeedbackAction(parts[3])
+    else:
+        # fb:{step_number}:{action}
+        if len(parts) != 3:
+            await callback.answer("Некорректные данные", show_alert=True)
+            return
+        step_number = int(parts[1])
+        action = FeedbackAction(parts[2])
+    if step_number < 1:
         await callback.answer("Некорректные данные", show_alert=True)
         return
-
-    step_number = int(parts[1])
-    action = FeedbackAction(parts[2])
     user_id = callback.from_user.id
 
     await callback.answer("Отправляю отзыв…")

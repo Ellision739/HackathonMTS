@@ -3,8 +3,6 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
-from bot.handlers.survey import start_survey
-
 router = Router()
 
 
@@ -24,19 +22,19 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
         "/help — справка",
         parse_mode="HTML",
     )
-    await start_survey(message, state)
 
 
 @router.message(Command("help"))
 async def cmd_help(message: Message) -> None:
     await message.answer(
-        "<b>Справка</b>\n\n"
-        "• <b>/survey</b> — пройти опрос и получить маршрут\n"
-        "• <b>/track</b> — снова показать последний маршрут\n"
-        "• <b>/demo</b> — демо-маршрут (если бэкенд недоступен)\n"
-        "• Шаг 7 — <b>мотивация</b>: уходит на сервер, влияет на акцент ИИ (карьера / хобби / учёба)\n"
-        "• Под каждым шагом есть кнопки обратной связи: "
-        "пройдено, сложно, просто, новый маршрут\n\n"
-        "Бот передаёт ответы на FastAPI-бэкенд и отображает результат.",
+        "<b>Как пользоваться ботом</b>\n\n"
+        "1) Нажмите <b>/survey</b> и пройдите короткий опрос.\n"
+        "2) Подтвердите профиль — бот сформирует маршрут.\n"
+        "3) В карточке маршрута листайте шаги стрелками ⬅️➡️.\n"
+        "4) Оценивайте шаги кнопками, чтобы маршрут адаптировался под вас.\n\n"
+        "<b>Команды</b>\n"
+        "/survey — новый опрос\n"
+        "/track — открыть последний маршрут\n"
+        "/help — подсказка по интерфейсу",
         parse_mode="HTML",
     )

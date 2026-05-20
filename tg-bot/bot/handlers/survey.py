@@ -41,6 +41,19 @@ PROFILE_KEYS = (
 TOTAL_STEPS = 7
 
 
+async def _save_choice_in_message(callback: CallbackQuery, value: str) -> None:
+    if not callback.message:
+        return
+    text = callback.message.text or callback.message.html_text or ""
+    if "Ваш выбор:" in text:
+        text = text.split("\n\nВаш выбор:")[0]
+    await callback.message.edit_text(
+        f"{text}\n\nВаш выбор: <b>{value}</b>",
+        parse_mode="HTML",
+        reply_markup=None,
+    )
+
+
 async def start_survey(message: Message, state: FSMContext) -> None:
     await state.clear()
     await state.set_state(SurveyStates.goal)
@@ -117,9 +130,9 @@ async def show_demo_track(
             user_id=user_id,
             goal="Освоить новую область (демо)",
             sphere="Программирование",
-            current_level="beginner (новичок)",
+            current_level="beginner",
             skills="пока нет",
-            preferred_format="mixed (всё вместе)",
+            preferred_format="mixed",
             hours_per_week=10,
             motivation="новая профессия",
         )
@@ -157,14 +170,19 @@ async def process_sphere_callback(callback: CallbackQuery, state: FSMContext) ->
     sphere = callback.data.split(":", 1)[1]
     await callback.answer()
     if sphere == "Другое":
+        if callback.message:
+            try:
+                await callback.message.edit_reply_markup(reply_markup=None)
+            except Exception:
+                pass
         await show_survey_step(
             callback.bot,
             callback.message.chat.id,
             state,
             f"<b>📂 Шаг 2/{TOTAL_STEPS}</b>\n\nНапишите вашу сферу текстом:",
-            bot_question=callback.message,
         )
         return
+    await _save_choice_in_message(callback, sphere)
     await state.update_data(sphere=sphere)
     await _go_to_level(callback, state)
 
@@ -200,6 +218,12 @@ async def _go_to_level(
 async def process_level(callback: CallbackQuery, state: FSMContext) -> None:
     level = callback.data.split(":", 1)[1]
     await callback.answer()
+    level_label = {
+        "beginner": "Новичок",
+        "middle": "Средний",
+        "advanced": "Продвинутый",
+    }.get(level, level)
+    await _save_choice_in_message(callback, level_label)
     await state.update_data(current_level=level)
     await state.set_state(SurveyStates.skills)
     await show_survey_step(
@@ -231,6 +255,12 @@ async def process_skills(message: Message, state: FSMContext) -> None:
 async def process_format(callback: CallbackQuery, state: FSMContext) -> None:
     fmt = callback.data.split(":", 1)[1]
     await callback.answer()
+    fmt_label = {
+        "video": "Видео",
+        "text": "Статьи",
+        "mixed": "Смешанный формат",
+    }.get(fmt, fmt)
+    await _save_choice_in_message(callback, fmt_label)
     await state.update_data(preferred_format=fmt)
     await state.set_state(SurveyStates.hours_per_week)
     await show_survey_step(
@@ -247,6 +277,11 @@ async def process_format(callback: CallbackQuery, state: FSMContext) -> None:
 @router.callback_query(SurveyStates.hours_per_week, F.data == "hours:custom")
 async def process_hours_custom(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
+    if callback.message:
+        try:
+            await callback.message.edit_reply_markup(reply_markup=None)
+        except Exception:
+            pass
     await show_survey_step(
         callback.bot,
         callback.message.chat.id,
@@ -262,6 +297,7 @@ async def process_hours_callback(callback: CallbackQuery, state: FSMContext) -> 
         return
     hours = int(callback.data.split(":")[1])
     await callback.answer()
+    await _save_choice_in_message(callback, f"{hours} ч/нед")
     await state.update_data(hours_per_week=hours)
     await _go_to_motivation(callback, state)
 
@@ -291,9 +327,7 @@ async def _go_to_motivation(
         message.chat.id,
         state,
         f"<b>🔥 Шаг 7/{TOTAL_STEPS} — мотивация</b>\n\n"
-        "Зачем вам это обучение?\n\n"
-        "<i>Ответ уходит на сервер (поле motivation) — от него ИИ выбирает акцент: "
-        "карьера, хобби или учёба.</i>",
+        "Зачем вам это обучение?",
         reply_markup=motivation_keyboard(),
         user_answer=user_answer,
         bot_question=bot_question,
@@ -304,6 +338,22 @@ async def _go_to_motivation(
 async def process_motivation(callback: CallbackQuery, state: FSMContext) -> None:
     motivation = callback.data.split(":", 1)[1]
     await callback.answer()
+    if motivation == "other":
+        await _save_choice_in_message(callback, "Другой ответ")
+        await show_survey_step(
+            callback.bot,
+            callback.message.chat.id,
+            state,
+            f"<b>🔥 Шаг 7/{TOTAL_STEPS} — мотивация</b>\n\nНапишите ваш вариант мотивации:",
+        )
+        return
+    motivation_label = {
+        "новая профессия": "Новая профессия",
+        "карьерный рост": "Карьерный рост",
+        "хобби": "Хобби",
+        "учёба": "Учебная цель",
+    }.get(motivation, motivation)
+    await _save_choice_in_message(callback, motivation_label)
     await state.update_data(motivation=motivation)
     await state.set_state(SurveyStates.confirm)
     data = await state.get_data()
@@ -314,6 +364,21 @@ async def process_motivation(callback: CallbackQuery, state: FSMContext) -> None
         format_profile_summary(data),
         reply_markup=confirm_profile_keyboard(),
         bot_question=callback.message,
+    )
+
+
+@router.message(SurveyStates.motivation, F.text)
+async def process_motivation_text(message: Message, state: FSMContext) -> None:
+    await state.update_data(motivation=message.text.strip())
+    await state.set_state(SurveyStates.confirm)
+    data = await state.get_data()
+    await show_survey_step(
+        message.bot,
+        message.chat.id,
+        state,
+        format_profile_summary(data),
+        reply_markup=confirm_profile_keyboard(),
+        user_answer=message,
     )
 
 
@@ -344,12 +409,12 @@ async def send_profile(callback: CallbackQuery, state: FSMContext) -> None:
         return
 
     gen_begin(user_id)
-    await show_survey_step(
+    generating_message = await show_survey_step(
         callback.bot,
         chat_id,
         state,
         "<b>⏳ Генерирую персональный маршрут…</b>\n"
-        f"<i>Ожидание до {settings.api_timeout_sec} сек.</i>",
+        "<i>Это может занять до минуты.</i>",
         reply_markup=generating_keyboard(),
         bot_question=callback.message,
     )
@@ -385,6 +450,9 @@ async def send_profile(callback: CallbackQuery, state: FSMContext) -> None:
     if is_cancelled(user_id):
         return
 
-    await clear_survey_message(callback.bot, chat_id, state)
+    try:
+        await generating_message.delete()
+    except Exception:
+        await clear_survey_message(callback.bot, chat_id, state)
     await state.clear()
     await send_track_to_user(callback.message, user_id, track)

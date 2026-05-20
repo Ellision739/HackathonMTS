@@ -15,25 +15,25 @@ SPHERES = [
 ]
 
 LEVELS = [
-    ("Новичок", "beginner (новичок)"),
-    ("Средний", "intermediate (средний)"),
-    ("Продвинутый", "advanced (продвинутый)"),
+    ("Новичок", "beginner"),
+    ("Средний", "middle"),
+    ("Продвинутый", "advanced"),
 ]
 
 FORMATS = [
     ("Видео", "video"),
-    ("Статьи", "articles"),
-    ("Курсы", "courses"),
-    ("Всё вместе", "mixed (всё вместе)"),
+    ("Статьи", "text"),
+    ("Всё вместе", "mixed"),
 ]
 
 HOURS_OPTIONS = [5, 10, 15, 20]
 
 MOTIVATIONS = [
     ("Новая профессия", "новая профессия"),
-    ("Повышение / работа", "карьерный рост"),
+    ("Карьерный рост", "карьерный рост"),
     ("Хобби", "хобби"),
-    ("Экзамен / учёба", "учёба"),
+    ("Учебная цель", "учёба"),
+    ("Другой ответ", "other"),
 ]
 
 
@@ -126,6 +126,19 @@ def step_feedback_keyboard(step_number: int) -> InlineKeyboardMarkup:
             callback_data=f"fb:{step_number}:{action.value}",
         )
     builder.adjust(2)
+    return builder.as_markup()
+
+
+def track_step_keyboard(step_number: int, step_index: int, total_steps: int) -> InlineKeyboardMarkup:
+    prev_index = max(0, step_index - 1)
+    next_index = min(total_steps - 1, step_index + 1)
+    builder = InlineKeyboardBuilder()
+    builder.button(text="⬅️", callback_data=f"trk:nav:{prev_index}")
+    builder.button(text=f"{step_index + 1}/{total_steps}", callback_data="trk:noop")
+    builder.button(text="➡️", callback_data=f"trk:nav:{next_index}")
+    for label, action in FEEDBACK_BUTTONS:
+        builder.button(text=label, callback_data=f"trk:fb:{step_number}:{action.value}")
+    builder.adjust(3, 2, 2)
     return builder.as_markup()
 
 

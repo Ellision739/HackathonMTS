@@ -9,11 +9,12 @@ def build_demo_track(profile: UserProfileRequest) -> TrackResponse:
     motivation = profile.motivation
 
     return TrackResponse(
-        track_title=f"Демо-маршрут: {goal}",
+        track_title="Демо-маршрут обучения",
         track_description=(
-            f"Профиль принят (сфера: {sphere}, мотивация: {motivation}).\n\n"
-            "Пример маршрута после подключения ИИ и RAG. "
-            "Материалы условные, ссылки ведут на бесплатные ресурсы."
+            f"Собрали пример персонального плана под цель «{goal}».\n"
+            f"Направление: {sphere}. Мотивация: {motivation}.\n\n"
+            "Это демонстрационный маршрут: он показывает логику шагов, "
+            "формат материалов и навигацию по этапам."
         ),
         steps=[
             TrackStep(
