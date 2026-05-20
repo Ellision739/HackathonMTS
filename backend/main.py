@@ -25,6 +25,19 @@ app = FastAPI(
 # Базовый URL для микросервиса ИИ (извлекается из .env, по умолчанию имя сервиса в docker-compose)
 AI_SERVICE_BASE_URL = os.getenv("AI_SERVICE_URL", "http://ai_service:8001").rstrip("/")
 
+def enforce_single_material(track_data: dict) -> dict:
+    """
+    Гарантирует, что на каждом шаге трека будет строго один материал.
+    Если ИИ проигнорировал промпт и насыпал кучу ссылок, мы спасаем UX.
+    """
+    if "steps" in track_data and isinstance(track_data["steps"], list):
+        for step in track_data["steps"]:
+            if "materials" in step and isinstance(step["materials"], list):
+                if len(step["materials"]) > 1:
+                    print(f"✂️ Бэкенд перехватил жадность ИИ на шаге {step.get('step_number')}: уменьшаем материалы с {len(step['materials'])} до 1.")
+                    step["materials"] = [step["materials"][0]] # Оставляем только первый элемент
+    return track_data
+
 @app.post(
     "/api/v1/profile", 
     response_model=TrackResponse,
@@ -83,6 +96,7 @@ async def create_profile_and_generate_track(
             response = await client.post(ai_endpoint, json=payload_for_ai)
             response.raise_for_status()
             track_data = response.json()
+            track_data = enforce_single_material(track_data)
             
             # Сохранение сгенерированного трека в базу данных
             # Деактивируются прошлые треки пользователя, если они были
@@ -146,15 +160,72 @@ async def send_feedback(
             "new_track": None
         }
 
-    # Сценарий Б: Требуется адаптивное изменение трека нейросетью (Сложно / Просто / Сброс)
-    # Сборка актуальных материалов для RAG-контекста
+    # Сценарий Б: Полная генерация трека с нуля (кнопка "Новый маршрут")
+    if feedback.action == FeedbackAction.NEW_TRACK:
+        print(f"🔄 Запрос нового маршрута с нуля для пользователя {feedback.user_id}")
+        
+        # Собираем актуальные материалы (RAG)
+        relevant_materials = crud.get_relevant_materials(
+            db=db, 
+            sphere=db_user.sphere,
+            current_level=db_user.current_level
+        )
+        
+        # Отправляем в ИИ-микросервис на эндпоинт первичного профиля
+        ai_endpoint = f"{AI_SERVICE_BASE_URL}/api/v1/profile"
+        payload_for_ai = {
+            "profile": {
+                "user_id": db_user.telegram_id,
+                "goal": db_user.goal,
+                "sphere": db_user.sphere,
+                "current_level": db_user.current_level,
+                "skills": db_user.skills or "",
+                "preferred_format": db_user.preferred_format or "mixed",
+                "hours_per_week": db_user.hours_per_week or 10,
+                "motivation": db_user.motivation or ""
+            },
+            "available_materials": relevant_materials
+        }
+        
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(ai_endpoint, json=payload_for_ai)
+                response.raise_for_status()
+                new_track_data = response.json()
+                
+                # Принудительно оставляем по 1 материалу на шаг
+                new_track_data = enforce_single_material(new_track_data)
+                
+                # Деактивируем старый трек
+                db_track.is_active = False
+                
+                # Сохраняем новый трек в базу данных
+                new_db_track = models.TrackModel(
+                    user_id=feedback.user_id,
+                    current_step=1,
+                    is_active=True,
+                    full_track_json=new_track_data
+                )
+                db.add(new_db_track)
+                db.commit()
+                
+                return {
+                    "status": "success",
+                    "message": "Маршрут полностью перестроен с нуля по вашему запросу!",
+                    "is_track_updated": True,
+                    "new_track": new_track_data
+                }
+        except (httpx.RequestError, httpx.HTTPStatusError) as exc:
+            print(f"Ошибка полной регенерации трека: {exc}")
+            raise HTTPException(status_code=502, detail="Ошибка генерации нового маршрута через ИИ.")
+
+    # Сценарий В: Адаптивное изменение трека нейросетью (Сложно / Просто)
     relevant_materials = crud.get_relevant_materials(
         db=db, 
         sphere=db_user.sphere,
         current_level=db_user.current_level
     )
 
-    # Упаковываем полный контекст в структуру StepFeedbackRequest ИИ-модуля
     payload_for_ai = {
         "user_id": feedback.user_id,
         "step_number": feedback.step_number,
@@ -181,8 +252,10 @@ async def send_feedback(
             response.raise_for_status()
             ai_response = response.json()
 
-            # Если ИИ успешно перестроил маршрут, сохраняем его как активный
+            # Если ИИ прислал обновление трека, валидируем, сохраняем и возвращаем
             if ai_response.get("is_track_updated") and ai_response.get("new_track"):
+                ai_response["new_track"] = enforce_single_material(ai_response["new_track"])
+                
                 db_track.is_active = False
                 
                 new_db_track = models.TrackModel(
@@ -200,7 +273,7 @@ async def send_feedback(
         print(f"Ошибка перестройки трека в AI модуле: {exc}")
         return {
             "status": "error",
-            "message": "Не удалось адаптировать маршрут в нейросети, но Ваш отзыв зафиксирован локально.",
+            "message": "Не удалось адаптировать маршрут в нейросети, но ваш отзыв зафиксирован локально.",
             "is_track_updated": False,
             "new_track": None
         }

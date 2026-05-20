@@ -18,6 +18,51 @@
     "difficulty": "beginner"
   },
   {
+    "title": "Поколение Python: курс для начинающих",
+    "url": "https://stepik.org/course/58852",
+    "source": "Stepik",
+    "duration": "40 часов",
+    "description": "Легендарный и самый популярный курс для старта с нуля. Очень подробная теория, интерактивные задачи и мощное комьюнити в комментариях.",
+    "sphere": "Программирование",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Инди-курс программирования на Python",
+    "url": "https://stepik.org/course/63085",
+    "source": "Stepik",
+    "duration": "35 часов",
+    "description": "Отличный авторский курс от egoroff_channel. Направлен на то, чтобы развить алгоритмическое мышление у новичков с помощью сотен практических задач.",
+    "sphere": "Программирование",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Добрый, добрый Python с Сергеем Балакиревым",
+    "url": "https://stepik.org/course/104719",
+    "source": "Stepik",
+    "duration": "30 часов",
+    "description": "Базовый курс с упором на понимание внутренней логики языка. Содержит понятные видеоуроки и автоматический тренажер для проверки кода.",
+    "sphere": "Программирование",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Основы Git",
+    "url": "https://stepik.org/course/3145",
+    "source": "Stepik",
+    "duration": "6 часов",
+    "description": "Короткий базовый курс по системе контроля версий. Необходимый фундамент для любого начинающего разработчика, чтобы уметь сохранять свой код и работать в команде.",
+    "sphere": "Программирование",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Веб-разработка для начинающих: HTML и CSS",
+    "url": "https://stepik.org/course/38218",
+    "source": "Stepik",
+    "duration": "18 часов",
+    "description": "Вводный курс по верстке сайтов. Подойдет тем, кто хочет понять основы фронтенда, создавать простые веб-страницы и разобраться, как устроен интернет.",
+    "sphere": "Программирование",
+    "difficulty": "beginner"
+  },
+  {
     "title": "Поколение Python: курс для продвинутых",
     "url": "https://stepik.org/course/68343",
     "source": "Stepik",
@@ -35,7 +80,24 @@
     "sphere": "Программирование",
     "difficulty": "middle"
   },
-
+  {
+    "title": "Python: основы и применение",
+    "url": "https://stepik.org/course/512",
+    "source": "Stepik",
+    "duration": "25 часов",
+    "description": "Курс от Института биоинформатики. Идеально подходит как следующий шаг после базы: здесь разбираются ООП (классы и наследование), обработка исключений, итераторы, генераторы и работа с API.",
+    "sphere": "Программирование",
+    "difficulty": "middle"
+  },
+  {
+    "title": "Автоматизация тестирования с помощью Selenium и Python",
+    "url": "https://stepik.org/course/575",
+    "source": "Stepik",
+    "duration": "30 часов",
+    "description": "Практический курс для тех, кто уже знает базу Python и хочет применить её в автоматизации. Учит писать UI-тесты, работать с фреймворком PyTest и паттерном Page Object.",
+    "sphere": "Программирование",
+    "difficulty": "middle"
+  },
   {
     "title": "Figma с нуля - Бесплатный подробный курс",
     "url": "https://www.youtube.com/playlist?list=PL_jKgaFUK_61qfiabt4NY_KkHLIC4Z4hP",
@@ -53,6 +115,78 @@
     "description": "Видео-разбор работы в редакторах, основ типографики и создания макетов для новичков на примере.",
     "sphere": "Дизайн",
     "difficulty": "beginner"
+  },
+{
+    "title": "Бесплатный курс по Figma с нуля. UI/UX дизайн для новичков",
+    "url": "https://stepik.org/course/250391/promo",
+    "source": "Stepik",
+    "duration": "4 часа",
+    "description": "Интерактивный курс по основам Figma: от знакомства с интерфейсом до работы с Auto Layout, стилями и построения полноценного UI Kit.",
+    "sphere": "Дизайн",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Введение в дизайн",
+    "url": "https://stepik.org/course/94293/promo",
+    "source": "Stepik",
+    "duration": "6 часов",
+    "description": "Мини-экскурсия по ключевым направлениям дизайна (UX/UI, Motion, Visual), рассказывающая о необходимых софт- и хард-скиллах для старта.",
+    "sphere": "Дизайн",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Основы дизайна интерфейсов",
+    "url": "https://stepik.org/course/53334/info",
+    "source": "Stepik",
+    "duration": "3 часа",
+    "description": "Экспресс-курс, знакомящий с понятиями юзабилити, User Experience (UX), а также базовыми принципами и законами хорошего интерфейсного дизайна.",
+    "sphere": "Дизайн",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Основы веб-дизайна — Обучение с нуля",
+    "url": "https://live.skillbox.ru/playlists/design/veb-dizain/",
+    "source": "Skillbox Live",
+    "duration": "15 часов",
+    "description": "Открытый плейлист практических лекций о композиции, сетках, веб-типографике и создании своего первого экрана в графических редакторах.",
+    "sphere": "Дизайн",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Figma с нуля — Полный бесплатный курс",
+    "url": "https://www.youtube.com/watch?v=g4b675xPWQE",
+    "source": "YouTube",
+    "duration": "6 часов",
+    "description": "Полный практический разбор инструментов Figma: создание микротем, фреймов, работа с компонентами и подготовка макета к передаче разработчикам.",
+    "sphere": "Дизайн",
+    "difficulty": "beginner"
+  },
+  {
+    "title": "Типографика в вебе и сложные композиции",
+    "url": "https://www.youtube.com/watch?v=MulF0MG0VdU",
+    "source": "YouTube",
+    "duration": "1.5 часа",
+    "description": "Углубленный лекционный стрим от арт-директора студии UPROCK о работе со шрифтовыми парами, акциденцией и нестандартной сеткой в интерфейсах.",
+    "sphere": "Дизайн",
+    "difficulty": "middle"
+  },
+  {
+    "title": "Что такое Figma Variables (Переменные) и как с ними работать",
+    "url": "https://www.youtube.com/watch?v=b3c4orNmsXQ",
+    "source": "YouTube",
+    "duration": "45 минут",
+    "description": "Продвинутый урок по использованию переменных (Variables) и Auto Layout для настройки темной/светлой темы и создания гибких адаптивных компонентов.",
+    "sphere": "Дизайн",
+    "difficulty": "middle"
+  },
+  {
+    "title": "Основы теории вероятностей и математической статистики для UX-аналитиков",
+    "url": "https://stepik.org/course/76/promo",
+    "source": "Stepik",
+    "duration": "4 часа",
+    "description": "Фундаментальный курс по матстатике и научным методам анализа данных. Необходим UX-дизайнерам уровня Middle для проведения качественных A/B тестов и валидации интерфейсных гипотез.",
+    "sphere": "Дизайн",
+    "difficulty": "middle"
   },
   {
     "title": "Продвинутый фронтенд: компоненты лендинга",
@@ -72,7 +206,6 @@
     "sphere": "Маркетинг",
     "difficulty": "beginner"
   },
-
   {
     "title": "Маркетинг за 3 часа с нуля - бесплатный курс",
     "url": "https://www.youtube.com/watch?v=BB39qYx_Fho",
