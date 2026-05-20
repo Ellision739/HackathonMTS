@@ -9,6 +9,7 @@ from bot.formatters.track import (
 from bot.keyboards.inline import track_nav_keyboard, track_step_keyboard
 from bot.schemas import TrackResponse
 from bot.storage import get_track, save_track
+from bot.survey_flow import restore_reply_keyboard
 
 router = Router()
 _current_step_index: dict[int, int] = {}
@@ -17,7 +18,11 @@ _track_step_msg_id: dict[int, int] = {}
 
 
 async def send_track_to_user(
-    message: Message, user_id: int, track: TrackResponse
+    message: Message,
+    user_id: int,
+    track: TrackResponse,
+    *,
+    restore_menu: bool = False,
 ) -> None:
     save_track(user_id, track)
     step_index = 0
@@ -47,6 +52,8 @@ async def send_track_to_user(
         reply_markup=reply_markup,
     )
     _track_step_msg_id[user_id] = step_msg.message_id
+    if restore_menu:
+        await restore_reply_keyboard(message.bot, message.chat.id)
 
 
 @router.message(Command("track"))

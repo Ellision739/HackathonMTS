@@ -93,7 +93,6 @@ def generating_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="❌ Отменить ожидание", callback_data="generate:cancel")],
-            [InlineKeyboardButton(text="🧪 Демо-маршрут (без сервера)", callback_data="profile:demo")],
         ]
     )
 
@@ -101,7 +100,6 @@ def generating_keyboard() -> InlineKeyboardMarkup:
 def api_error_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🧪 Показать демо-маршрут", callback_data="profile:demo")],
             [InlineKeyboardButton(text="🔄 Повторить запрос", callback_data="profile:send")],
             [InlineKeyboardButton(text="🎯 Новый опрос", callback_data="profile:restart")],
         ]

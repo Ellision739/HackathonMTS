@@ -6,11 +6,10 @@ from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from bot.api_client import ApiError, api
-from bot.config import settings
-from bot.demo_track import build_demo_track
 from bot.formatters.track import format_profile_summary
 from bot.generation import begin as gen_begin, cancel as gen_cancel, is_cancelled
 from bot.handlers.track import send_track_to_user
+from bot.keyboards.reply import main_menu_keyboard
 from bot.keyboards.inline import (
     api_error_keyboard,
     confirm_profile_keyboard,
@@ -64,6 +63,7 @@ async def start_survey(message: Message, state: FSMContext) -> None:
         f"<b>🎯 Шаг 1/{TOTAL_STEPS}</b>\n\n"
         "Какая у вас <b>главная цель</b> обучения?\n"
         "<i>Например: «Стать frontend-разработчиком» или «Научиться готовить выпечку»</i>",
+        hide_menu=True,
     )
 
 
@@ -87,6 +87,7 @@ async def restart_survey(callback: CallbackQuery, state: FSMContext) -> None:
         "Какая у вас <b>главная цель</b> обучения?\n"
         "<i>Например: «Стать frontend-разработчиком» или «Научиться готовить выпечку»</i>",
         bot_question=callback.message,
+        hide_menu=True,
     )
 
 
@@ -100,55 +101,10 @@ async def cancel_generation(callback: CallbackQuery, state: FSMContext) -> None:
             callback.bot,
             callback.message.chat.id,
             state,
-            "Генерация отменена.\n\n/survey — новый опрос\n/demo — демо-маршрут",
+            "Генерация отменена.\n\n/survey — новый опрос",
             bot_question=callback.message,
+            reply_markup=main_menu_keyboard(),
         )
-
-
-@router.message(Command("demo"))
-async def cmd_demo(message: Message, state: FSMContext) -> None:
-    await show_demo_track(message, state)
-
-
-@router.callback_query(F.data == "profile:demo")
-async def cb_demo(callback: CallbackQuery, state: FSMContext) -> None:
-    await callback.answer()
-    if callback.message:
-        await show_demo_track(callback.message, state, bot_question=callback.message)
-
-
-async def show_demo_track(
-    message: Message,
-    state: FSMContext,
-    *,
-    bot_question: Message | None = None,
-) -> None:
-    user_id = message.from_user.id if message.from_user else message.chat.id
-    data = await state.get_data()
-    if not all(k in data for k in PROFILE_KEYS):
-        profile = UserProfileRequest(
-            user_id=user_id,
-            goal="Освоить новую область (демо)",
-            sphere="Программирование",
-            current_level="beginner",
-            skills="пока нет",
-            preferred_format="mixed",
-            hours_per_week=10,
-            motivation="новая профессия",
-        )
-    else:
-        profile = UserProfileRequest(user_id=user_id, **{k: data[k] for k in PROFILE_KEYS})
-
-    await clear_survey_message(message.bot, message.chat.id, state)
-    if bot_question:
-        try:
-            await bot_question.delete()
-        except Exception:
-            pass
-
-    track = build_demo_track(profile)
-    await state.clear()
-    await send_track_to_user(message, user_id, track)
 
 
 @router.message(SurveyStates.goal, F.text)
@@ -170,16 +126,15 @@ async def process_sphere_callback(callback: CallbackQuery, state: FSMContext) ->
     sphere = callback.data.split(":", 1)[1]
     await callback.answer()
     if sphere == "Другое":
-        if callback.message:
-            try:
-                await callback.message.edit_reply_markup(reply_markup=None)
-            except Exception:
-                pass
         await show_survey_step(
             callback.bot,
             callback.message.chat.id,
             state,
-            f"<b>📂 Шаг 2/{TOTAL_STEPS}</b>\n\nНапишите вашу сферу текстом:",
+            f"<b>📂 Шаг 2/{TOTAL_STEPS}</b>\n\n"
+            "Выберите <b>сферу интересов</b> или напишите свою.\n"
+            "Напишите вашу сферу текстом:",
+            bot_question=callback.message,
+            replace_step_message=True,
         )
         return
     await _save_choice_in_message(callback, sphere)
@@ -277,17 +232,15 @@ async def process_format(callback: CallbackQuery, state: FSMContext) -> None:
 @router.callback_query(SurveyStates.hours_per_week, F.data == "hours:custom")
 async def process_hours_custom(callback: CallbackQuery, state: FSMContext) -> None:
     await callback.answer()
-    if callback.message:
-        try:
-            await callback.message.edit_reply_markup(reply_markup=None)
-        except Exception:
-            pass
     await show_survey_step(
         callback.bot,
         callback.message.chat.id,
         state,
-        f"<b>⏱ Шаг 6/{TOTAL_STEPS}</b>\n\nВведите число часов в неделю (например, 8):",
+        f"<b>⏱ Шаг 6/{TOTAL_STEPS}</b>\n\n"
+        "Сколько <b>часов в неделю</b> готовы уделять обучению?\n"
+        "Введите число часов в неделю (например, 8):",
         bot_question=callback.message,
+        replace_step_message=True,
     )
 
 
@@ -339,12 +292,15 @@ async def process_motivation(callback: CallbackQuery, state: FSMContext) -> None
     motivation = callback.data.split(":", 1)[1]
     await callback.answer()
     if motivation == "other":
-        await _save_choice_in_message(callback, "Другой ответ")
         await show_survey_step(
             callback.bot,
             callback.message.chat.id,
             state,
-            f"<b>🔥 Шаг 7/{TOTAL_STEPS} — мотивация</b>\n\nНапишите ваш вариант мотивации:",
+            f"<b>🔥 Шаг 7/{TOTAL_STEPS} — мотивация</b>\n\n"
+            "Зачем вам это обучение?\n"
+            "Напишите ваш вариант мотивации:",
+            bot_question=callback.message,
+            replace_step_message=True,
         )
         return
     motivation_label = {
@@ -404,10 +360,6 @@ async def send_profile(callback: CallbackQuery, state: FSMContext) -> None:
 
     profile = UserProfileRequest(user_id=user_id, **{k: data[k] for k in PROFILE_KEYS})
 
-    if settings.demo_mode:
-        await show_demo_track(callback.message, state, bot_question=callback.message)
-        return
-
     gen_begin(user_id)
     generating_message = await show_survey_step(
         callback.bot,
@@ -425,25 +377,35 @@ async def send_profile(callback: CallbackQuery, state: FSMContext) -> None:
         logger.warning("API error for user %s: %s", user_id, e)
         if is_cancelled(user_id):
             return
+        try:
+            await generating_message.delete()
+        except Exception:
+            await clear_survey_message(callback.bot, chat_id, state)
         await show_survey_step(
             callback.bot,
             chat_id,
             state,
             "<b>❌ Не удалось получить маршрут с сервера</b>\n\n"
-            "Запустите бэкенд или нажмите «Демо-маршрут».",
+            "Проверьте, что бэкенд запущен, и повторите запрос.",
             reply_markup=api_error_keyboard(),
+            restore_menu=True,
         )
         return
     except Exception as e:
         logger.exception("Unexpected error calling API")
         if is_cancelled(user_id):
             return
+        try:
+            await generating_message.delete()
+        except Exception:
+            await clear_survey_message(callback.bot, chat_id, state)
         await show_survey_step(
             callback.bot,
             chat_id,
             state,
             f"<b>❌ Ошибка при обращении к API</b>\n\n<code>{e}</code>",
             reply_markup=api_error_keyboard(),
+            restore_menu=True,
         )
         return
 
@@ -455,4 +417,6 @@ async def send_profile(callback: CallbackQuery, state: FSMContext) -> None:
     except Exception:
         await clear_survey_message(callback.bot, chat_id, state)
     await state.clear()
-    await send_track_to_user(callback.message, user_id, track)
+    await send_track_to_user(
+        callback.message, user_id, track, restore_menu=True
+    )

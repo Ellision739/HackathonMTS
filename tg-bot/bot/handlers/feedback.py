@@ -64,4 +64,6 @@ async def process_feedback(callback: CallbackQuery) -> None:
             "<b>🔄 Маршрут обновлён</b>",
             parse_mode="HTML",
         )
-        await send_track_to_user(callback.message, user_id, response.new_track)
+        await send_track_to_user(
+            callback.message, user_id, response.new_track, restore_menu=True
+        )

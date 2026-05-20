@@ -9,6 +9,7 @@ from aiogram.fsm.storage.memory import MemoryStorage
 
 from bot.config import settings
 from bot.handlers import router
+from bot.setup import setup_bot_menu
 
 
 async def main() -> None:
@@ -25,6 +26,7 @@ async def main() -> None:
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
 
+    await setup_bot_menu(bot)
     logging.info("Бот запущен. API: %s", settings.api_base_url)
     await dp.start_polling(bot)
 
