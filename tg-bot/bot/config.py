@@ -22,7 +22,7 @@ class Settings:
         return cls(
             bot_token=token,
             api_base_url=base_url,
-            api_timeout_sec=int(os.getenv("API_TIMEOUT", "25")),
+            api_timeout_sec=int(os.getenv("API_TIMEOUT", "60")),
         )
 
 
