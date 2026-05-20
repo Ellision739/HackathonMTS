@@ -94,5 +94,17 @@ class BackendClient:
             model=FeedbackResponse,
         )
 
+    async def get_user_track(self, user_id: int) -> TrackResponse | None:
+        try:
+            return await self._request(
+                "GET",
+                f"/api/v1/track/{user_id}",
+                model=TrackResponse,
+            )
+        except ApiError as exc:
+            if exc.status == 404:
+                return None
+            raise
+
 
 api = BackendClient()

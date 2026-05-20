@@ -2,19 +2,24 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
+from bot.api_client import ApiError
 from bot.formatters.track import (
     format_track_header,
     format_track_single_message,
 )
 from bot.keyboards.inline import track_nav_keyboard, track_step_keyboard
 from bot.schemas import TrackResponse
-from bot.storage import get_track, save_track
+from bot.storage import resolve_track, save_track
 from bot.survey_flow import restore_reply_keyboard
 
 router = Router()
 _current_step_index: dict[int, int] = {}
 _track_header_msg_id: dict[int, int] = {}
 _track_step_msg_id: dict[int, int] = {}
+
+_NO_TRACK_TEXT = (
+    "У вас ещё нет сохранённого маршрута. Пройдите опрос: /survey"
+)
 
 
 async def send_track_to_user(
@@ -56,28 +61,42 @@ async def send_track_to_user(
         await restore_reply_keyboard(message.bot, message.chat.id)
 
 
+async def _load_track_for_user(user_id: int) -> TrackResponse | None:
+    return await resolve_track(user_id)
+
+
 @router.message(Command("track"))
 async def cmd_track(message: Message) -> None:
-    track = get_track(message.from_user.id)
-    if not track:
+    user_id = message.from_user.id
+    try:
+        track = await _load_track_for_user(user_id)
+    except ApiError as e:
         await message.answer(
-            "У вас ещё нет сохранённого маршрута. Пройдите опрос: /survey",
+            f"<b>❌ Не удалось загрузить маршрут с сервера</b>\n\n{e}",
             parse_mode="HTML",
         )
         return
-    await send_track_to_user(message, message.from_user.id, track)
+    if not track:
+        await message.answer(_NO_TRACK_TEXT, parse_mode="HTML")
+        return
+    await send_track_to_user(message, user_id, track, restore_menu=True)
 
 
 @router.callback_query(F.data == "track:show")
 async def cb_show_track(callback: CallbackQuery) -> None:
     await callback.answer()
-    track = get_track(callback.from_user.id)
-    if not track:
-        if callback.message:
-            await callback.message.answer("Маршрут не найден. Пройдите /survey")
+    if not callback.message:
         return
-    if callback.message:
-        await send_track_to_user(callback.message, callback.from_user.id, track)
+    user_id = callback.from_user.id
+    try:
+        track = await _load_track_for_user(user_id)
+    except ApiError:
+        await callback.answer("Не удалось загрузить маршрут с сервера", show_alert=True)
+        return
+    if not track:
+        await callback.message.answer("Маршрут не найден. Пройдите /survey")
+        return
+    await send_track_to_user(callback.message, user_id, track)
 
 
 @router.callback_query(F.data == "trk:noop")
@@ -87,18 +106,27 @@ async def cb_noop(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("trk:nav:"))
 async def cb_track_nav(callback: CallbackQuery) -> None:
-    await callback.answer()
-    track = get_track(callback.from_user.id)
-    if not track or not track.steps or not callback.message:
+    if not callback.message:
         return
+    user_id = callback.from_user.id
+    try:
+        track = await _load_track_for_user(user_id)
+    except ApiError:
+        await callback.answer("Не удалось загрузить маршрут с сервера", show_alert=True)
+        return
+    if not track or not track.steps:
+        await callback.answer("Маршрут не найден", show_alert=True)
+        return
+
+    await callback.answer()
     try:
         step_index = int(callback.data.split(":")[2])
     except (ValueError, IndexError):
         return
     step_index = min(max(step_index, 0), len(track.steps) - 1)
-    _current_step_index[callback.from_user.id] = step_index
+    _current_step_index[user_id] = step_index
     step = track.steps[step_index]
-    step_message_id = _track_step_msg_id.get(callback.from_user.id, callback.message.message_id)
+    step_message_id = _track_step_msg_id.get(user_id, callback.message.message_id)
     try:
         await callback.bot.edit_message_text(
             chat_id=callback.message.chat.id,
