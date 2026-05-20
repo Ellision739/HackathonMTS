@@ -26,9 +26,33 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=${DATABASE_URL}
+      - AI_SERVICE_URL=http://ai_service:8001
     depends_on:
       db:
         condition: service_healthy
+    restart: always
+
+  # Микросервис ИИ (GigaChat)
+  ai_service:
+    build: ./ai_module
+    container_name: progressors_ai
+    ports:
+      - "8001:8001"
+    environment:
+      - GIGACHAT_API_KEY=${GIGACHAT_API_KEY}
+    restart: always
+
+  # 4. Сервис Telegram-бота (Добавили для полной сборки!)
+  tg_bot:
+    build: ./tg-bot
+    container_name: progressors_tg_bot
+    environment:
+      - BOT_TOKEN=${BOT_TOKEN}
+      - API_BASE_URL=http://backend:8000
+      - API_TIMEOUT=60
+      - DEMO_MODE=false
+    depends_on:
+      - backend
     restart: always
 
 volumes:
